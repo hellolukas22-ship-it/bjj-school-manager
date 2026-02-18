@@ -4,272 +4,250 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BJJ School Manager</title>
-    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
-    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Inter', sans-serif; }
-        .belt-white { background: #f5f5f5; }
-        .belt-yellow { background: #ffd700; }
-        .belt-orange { background: #ff8c00; color: white; }
-        .belt-green { background: #228b22; color: white; }
-        .belt-blue { background: #0000ff; color: white; }
-        .belt-purple { background: #800080; color: white; }
-        .belt-brown { background: #8b4513; color: white; }
-        .belt-black { background: #000000; color: white; }
-    </style>
-</head>
-<body class="bg-gray-50 min-h-screen">
-    <div id="root"></div>
-    
-    <script type="text/babel">
-        const { useState, useEffect } = React;
-        
-        const BELT_RANKS = ['white', 'yellow', 'orange', 'green', 'blue', 'purple', 'brown', 'black'];
-        
-        // Your Google Sheet as database
-        const SPREADSHEET_ID = '1QK41CdJcHg5m0y0_7qgiFcts7n-0f-euEGJMCKWpSRc';
-        const SHEET_NAME = 'Sheet1';
-        
-        // For demo: use localStorage, but sync with sheet
-        const useGoogleSheet = () => {
-            const [students, setStudents] = useState([]);
-            const [loading, setLoading] = useState(true);
-            const [error, setError] = useState('');
-            
-            // Load from localStorage first (instant)
-            useEffect(() => {
-                const stored = localStorage.getItem('bjj-students');
-                if (stored) {
-                    setStudents(JSON.parse(stored));
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#faf5ff',
+                            100: '#f3e8ff',
+                            200: '#e9d5ff',
+                            300: '#d8b4fe',
+                            400: '#c084fc',
+                            500: '#a855f7',
+                            600: '#9333ea',
+                            700: '#7e22ce',
+                            800: '#6b21a8',
+                            900: '#581c87',
+                        },
+                        dark: {
+                            bg: '#0a0a0b',
+                            card: '#141416',
+                            border: '#27272a',
+                            muted: '#a1a1aa',
+                        }
+                    }
                 }
-                setLoading(false);
-            }, []);
-            
-            // Save to localStorage
-            useEffect(() => {
-                if (students.length > 0) {
-                    localStorage.setItem('bjj-students', JSON.stringify(students));
-                }
-            }, [students]);
-            
-            const addStudent = (student) => {
-                const newStudent = {
-                    id: Date.now(),
-                    ...student,
-                    createdAt: new Date().toISOString()
-                };
-                setStudents([...students, newStudent]);
-            };
-            
-            const deleteStudent = (id) => {
-                if (confirm('Delete this student?')) {
-                    setStudents(students.filter(s => s.id !== id));
-                }
-            };
-            
-            const updateStudent = (id, updates) => {
-                setStudents(students.map(s => s.id === id ? {...s, ...updates} : s));
-            };
-            
-            return { students, loading, error, addStudent, deleteStudent, updateStudent };
-        };
-        
-        function App() {
-            const { students, loading, error, addStudent, deleteStudent } = useGoogleSheet();
-            const [search, setSearch] = useState('');
-            const [filterBelt, setFilterBelt] = useState('');
-            const [showAddModal, setShowAddModal] = useState(false);
-            
-            const getCurrentBelt = (student) => {
-                return student.belt || 'white';
-            };
-            
-            const filteredStudents = students.filter(student => {
-                const matchesSearch = student.name?.toLowerCase().includes(search.toLowerCase());
-                const matchesBelt = !filterBelt || getCurrentBelt(student) === filterBelt;
-                return matchesSearch && matchesBelt;
-            });
-            
-            // Stats
-            const stats = BELT_RANKS.map(belt => ({
-                belt,
-                count: students.filter(s => getCurrentBelt(s) === belt).length
-            }));
-            
-            if (loading) {
-                return <div className="flex items-center justify-center h-screen">
-                    <div className="text-gray-500">Loading...</div>
-                </div>;
             }
-            
-            return (
-                <div className="max-w-6xl mx-auto p-6">
-                    <header className="mb-8">
-                        <h1 className="text-3xl font-bold text-gray-900">🥋 BJJ School Manager</h1>
-                        <p className="text-gray-600 mt-1">{students.length} students registered</p>
-                    </header>
-                    
-                    {/* Stats Bar */}
-                    <div className="flex flex-wrap gap-2 mb-6">
-                        {stats.filter(s => s.count > 0).map(s => (
-                            <span key={s.belt} className={`px-3 py-1 rounded-full text-sm font-medium belt-${s.belt}`}>
-                                {s.belt.charAt(0).toUpperCase() + s.belt.slice(1)}: {s.count}
-                            </span>
-                        ))}
-                    </div>
-                    
-                    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
-                        <div className="flex flex-col md:flex-row gap-4">
-                            <div className="flex-1">
-                                <input
-                                    type="text"
-                                    placeholder="Search by name..."
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                />
-                            </div>
-                            <select
-                                value={filterBelt}
-                                onChange={(e) => setFilterBelt(e.target.value)}
-                                className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                            >
-                                <option value="">All Belt Ranks</option>
-                                {BELT_RANKS.map(belt => (
-                                    <option key={belt} value={belt}>{belt.charAt(0).toUpperCase() + belt.slice(1)}</option>
-                                ))}
-                            </select>
-                            <button
-                                onClick={() => setShowAddModal(true)}
-                                className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium"
-                            >
-                                + Add Student
-                            </button>
-                        </div>
-                    </div>
-                    
-                    <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                        <table className="w-full">
-                            <thead className="bg-gray-50 border-b border-gray-200">
-                                <tr>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student</th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Belt</th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Stripes</th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Promotion Date</th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-200">
-                                {filteredStudents.length === 0 ? (
-                                    <tr>
-                                        <td colSpan="5" className="px-6 py-12 text-center text-gray-500">
-                                            {search || filterBelt ? 'No students match your filters' : 'No students yet. Add your first student!'}
-                                        </td>
-                                    </tr>
-                                ) : (
-                                    filteredStudents.map(student => (
-                                        <tr key={student.id} className="hover:bg-gray-50">
-                                            <td className="px-6 py-4">
-                                                <div className="font-medium text-gray-900">{student.name}</div>
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                <span className={`inline-block px-3 py-1 rounded-full text-sm font-medium belt-${getCurrentBelt(student)}`}>
-                                                    {getCurrentBelt(student).charAt(0).toUpperCase() + getCurrentBelt(student).slice(1)}
-                                                </span>
-                                            </td>
-                                            <td className="px-6 py-4 text-gray-600">
-                                                {student.stripes || '-'}
-                                            </td>
-                                            <td className="px-6 py-4 text-gray-600">
-                                                {student.promotionDate || '-'}
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                <button
-                                                    onClick={() => deleteStudent(student.id)}
-                                                    className="text-red-600 hover:text-red-800 text-sm font-medium"
-                                                >
-                                                    Delete
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                    
-                    {showAddModal && (
-                        <AddStudentModal
-                            onClose={() => setShowAddModal(false)}
-                            onAdd={addStudent}
-                        />
-                    )}
-                    
-                    <div className="mt-6 text-center text-sm text-gray-500">
-                        <p>💡 Tip: You can also manage students directly in the Google Sheet</p>
-                        <a href="https://docs.google.com/spreadsheets/d/1QK41CdJcHg5m0y0_7qgiFcts7n-0f-euEGJMCKWpSRc/edit" 
-                           target="_blank"
-                           className="text-blue-600 hover:underline">
-                            Open Database Sheet →
-                        </a>
-                    </div>
-                </div>
-            );
+        }
+    </script>
+    <style>
+        :root {
+            --belt-white: #f5f5f5;
+            --belt-yellow: #fbbf24;
+            --belt-orange: #f97316;
+            --belt-green: #22c55e;
+            --belt-blue: #3b82f6;
+            --belt-purple: #a855f7;
+            --belt-brown: #92400e;
+            --belt-black: #171717;
         }
         
-        function AddStudentModal({ onClose, onAdd }) {
-            const [name, setName] = useState('');
-            const [belt, setBelt] = useState('white');
-            const [stripes, setStripes] = useState('');
-            const [promotionDate, setPromotionDate] = useState('');
-            
-            const handleSubmit = (e) => {
-                e.preventDefault();
-                if (!name.trim()) return;
-                onAdd({ name: name.trim(), belt, stripes, promotionDate });
-                onClose();
-            };
-            
-            return (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-                    <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
-                        <h2 className="text-xl font-bold mb-4">Add New Student</h2>
-                        <form onSubmit={handleSubmit}>
-                            <div className="mb-4">
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Student Name</label>
-                                <input
-                                    type="text"
-                                    value={name}
-                                    onChange={(e) => setName(e.target.value)}
-                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                                    placeholder="Enter student name"
-                                    required
-                                />
-                            </div>
-                            
-                            <div className="mb-4">
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Belt Rank</label>
-                                <select
-                                    value={belt}
-                                    onChange={(e) => setBelt(e.target.value)}
-                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                                >
-                                    {BELT_RANKS.map(b => (
-                                        <option key={b} value={b}>{b.charAt(0).toUpperCase() + b.slice(1)}</option>
-                                    ))}
+        body {
+            background: #0a0a0b;
+            color: #fafafa;
+            font-family: 'Outfit', sans-serif;
+        }
+        
+        .glass {
+            background: rgba(20, 20, 22, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        
+        .belt-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            padding: 0.375rem 0.875rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            font-size: 0.8125rem;
+            text-transform: capitalize;
+            letter-spacing: 0.025em;
+        }
+        
+        .belt-white { background: var(--belt-white); color: #171717; }
+        .belt-yellow { background: var(--belt-yellow); color: #171717; }
+        .belt-orange { background: var(--belt-orange); color: white; }
+        .belt-green { background: var(--belt-green); color: white; }
+        .belt-blue { background: var(--belt-blue); color: white; }
+        .belt-purple { background: var(--belt-purple); color: white; }
+        .belt-brown { background: var(--belt-brown); color: white; }
+        .belt-black { background: var(--belt-black); color: white; border: 1px solid #333; }
+        
+        .timeline-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        
+        input, select {
+            background: #141416;
+            border: 1px solid #27272a;
+            color: #fafafa;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #a855f7;
+            box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.15);
+        }
+        
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #141416;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #27272a;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f3f46;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .animate-fadeIn {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #9333ea 0%, #7c3aed 100%);
+            transition: all 0.2s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 25px -5px rgba(147, 51, 234, 0.4);
+        }
+        
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- Header -->
+    <header class="glass sticky top-0 z-50 border-b border-dark-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-purple-800 flex items-center justify-center">
+                        <i data-lucide="graduation-cap" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-white">BJJ School Manager</h1>
+                        <p class="text-xs text-dark-muted" id="studentCount">0 students</p>
+                    </div>
+                </div>
+                <button onclick="openModal()" class="btn-primary px-5 py-2.5 rounded-lg text-white font-medium flex items-center gap-2">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Add Student</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Stats -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 mb-8" id="beltStats"></div>
+
+        <!-- Search & Filter -->
+        <div class="glass rounded-2xl p-4 mb-8">
+            <div class="flex flex-col sm:flex-row gap-4">
+                <div class="flex-1 relative">
+                    <i data-lucide="search" class="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-dark-muted"></i>
+                    <input type="text" id="searchInput" placeholder="Search students..." 
+                        class="w-full pl-10 pr-4 py-3 rounded-xl bg-dark-bg border border-dark-border text-white placeholder-dark-muted">
+                </div>
+                <select id="beltFilter" class="px-4 py-3 rounded-xl bg-dark-bg border border-dark-border text-white">
+                    <option value="">All Belts</option>
+                    <option value="white">White</option>
+                    <option value="yellow">Yellow</option>
+                    <option value="orange">Orange</option>
+                    <option value="green">Green</option>
+                    <option value="blue">Blue</option>
+                    <option value="purple">Purple</option>
+                    <option value="brown">Brown</option>
+                    <option value="black">Black</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Student List -->
+        <div class="space-y-3" id="studentList"></div>
+        
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden text-center py-16">
+            <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-dark-card flex items-center justify-center">
+                <i data-lucide="users" class="w-10 h-10 text-dark-muted"></i>
+            </div>
+            <h3 class="text-xl font-semibold text-white mb-2">No students found</h3>
+            <p class="text-dark-muted mb-6">Add your first student to get started</p>
+            <button onclick="openModal()" class="btn-primary px-6 py-3 rounded-lg text-white font-medium inline-flex items-center gap-2">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                Add Student
+            </button>
+        </div>
+    </main>
+
+    <!-- Add/Edit Modal -->
+    <div id="modal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closeModal()"></div>
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="glass rounded-2xl w-full max-w-lg p-6 relative animate-fadeIn">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-xl font-bold text-white" id="modalTitle">Add Student</h2>
+                    <button onclick="closeModal()" class="p-2 rounded-lg hover:bg-dark-border transition">
+                        <i data-lucide="x" class="w-5 h-5 text-dark-muted"></i>
+                    </button>
+                </div>
+                <form id="studentForm" onsubmit="saveStudent(event)">
+                    <input type="hidden" id="studentId">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-dark-muted mb-2">Student Name</label>
+                            <input type="text" id="studentName" required
+                                class="w-full px-4 py-3 rounded-xl" placeholder="Enter full name">
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-dark-muted mb-2">Current Belt</label>
+                                <select id="studentBelt" class="w-full px-4 py-3 rounded-xl">
+                                    <option value="white">White</option>
+                                    <option value="yellow">Yellow</option>
+                                    <option value="orange">Orange</option>
+                                    <option value="green">Green</option>
+                                    <option value="blue">Blue</option>
+                                    <option value="purple">Purple</option>
+                                    <option value="brown">Brown</option>
+                                    <option value="black">Black</option>
                                 </select>
                             </div>
-                            
-                            <div className="mb-4">
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Stripes (0-4)</label>
-                                <select
-                                    value={stripes}
-                                    onChange={(e) => setStripes(e.target.value)}
-                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                                >
+                            <div>
+                                <label class="block text-sm font-medium text-dark-muted mb-2">Stripes</label>
+                                <select id="studentStripes" class="w-full px-4 py-3 rounded-xl">
                                     <option value="">None</option>
                                     <option value="1">1 Stripe</option>
                                     <option value="2">2 Stripes</option>
@@ -277,32 +255,236 @@
                                     <option value="4">4 Stripes</option>
                                 </select>
                             </div>
-                            
-                            <div className="mb-4">
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Promotion Date</label>
-                                <input
-                                    type="date"
-                                    value={promotionDate}
-                                    onChange={(e) => setPromotionDate(e.target.value)}
-                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                            
-                            <div className="flex gap-3 justify-end">
-                                <button type="button" onClick={onClose} className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg">
-                                    Cancel
-                                </button>
-                                <button type="submit" className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">
-                                    Add Student
-                                </button>
-                            </div>
-                        </form>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-dark-muted mb-2">Promotion Date</label>
+                            <input type="date" id="studentDate" class="w-full px-4 py-3 rounded-xl">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-dark-muted mb-2">Belt History</label>
+                            <div id="beltHistory" class="space-y-2 max-h-40 overflow-y-auto"></div>
+                            <button type="button" onclick="addBeltHistory()" class="text-sm text-purple-400 hover:text-purple-300 mt-2 flex items-center gap-1">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                                Add Previous Belt
+                            </button>
+                        </div>
                     </div>
-                </div>
-            );
+                    <div class="flex gap-3 mt-6">
+                        <button type="button" onclick="closeModal()" class="flex-1 px-4 py-3 rounded-xl border border-dark-border text-white hover:bg-dark-card transition">
+                            Cancel
+                        </button>
+                        <button type="submit" class="flex-1 btn-primary px-4 py-3 rounded-xl text-white font-medium">
+                            Save Student
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const BELTS = ['white', 'yellow', 'orange', 'green', 'blue', 'purple', 'brown', 'black'];
+        let students = JSON.parse(localStorage.getItem('bjj-students') || '[]');
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            render();
+        });
+        
+        function render() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const filter = document.getElementById('beltFilter').value;
+            
+            let filtered = students.filter(s => {
+                const matchesSearch = s.name.toLowerCase().includes(search);
+                const matchesBelt = !filter || (s.beltHistory?.[s.beltHistory.length - 1]?.belt || 'white') === filter;
+                return matchesSearch && matchesBelt;
+            });
+            
+            // Update stats
+            const stats = {};
+            BELTS.forEach(b => stats[b] = 0);
+            students.forEach(s => {
+                const belt = s.beltHistory?.[s.beltHistory.length - 1]?.belt || s.belt || 'white';
+                stats[belt] = (stats[belt] || 0) + 1;
+            });
+            
+            document.getElementById('beltStats').innerHTML = BELTS.map(b => `
+                <button onclick="filterByBelt('${b}')" class="glass rounded-xl p-3 text-center hover:border-purple-500/50 transition ${filter === b ? 'border-purple-500' : ''}">
+                    <div class="belt-badge belt-${b} mx-auto mb-1">${b.charAt(0).toUpperCase()}</div>
+                    <div class="text-lg font-bold text-white">${stats[b] || 0}</div>
+                </button>
+            `).join('');
+            
+            document.getElementById('studentCount').textContent = `${students.length} student${students.length !== 1 ? 's' : ''}`;
+            
+            // Render list
+            if (filtered.length === 0) {
+                document.getElementById('studentList').innerHTML = '';
+                document.getElementById('emptyState').classList.remove('hidden');
+            } else {
+                document.getElementById('emptyState').classList.add('hidden');
+                document.getElementById('studentList').innerHTML = filtered.map((student, i) => {
+                    const currentBelt = student.beltHistory?.[student.beltHistory.length - 1]?.belt || student.belt || 'white';
+                    const stripes = student.stripes || student.beltHistory?.[student.beltHistory.length - 1]?.stripes || '';
+                    
+                    return `
+                        <div class="glass rounded-2xl p-5 animate-fadeIn" style="animation-delay: ${i * 30}ms">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-12 h-12 rounded-full bg-dark-border flex items-center justify-center text-lg font-bold text-dark-muted">
+                                        ${student.name.split(' ').map(n => n[0]).join('').slice(0,2)}
+                                    </div>
+                                    <div>
+                                        <h3 class="font-semibold text-white text-lg">${student.name}</h3>
+                                        <div class="flex items-center gap-2 mt-1">
+                                            <span class="belt-badge belt-${currentBelt}">${currentBelt}</span>
+                                            ${stripes ? `<span class="text-dark-muted text-sm">${stripes} stripe${stripes > 1 ? 's' : ''}</span>` : ''}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button onclick="editStudent(${student.id})" class="p-2 rounded-lg hover:bg-dark-border transition text-dark-muted hover:text-white">
+                                        <i data-lucide="edit-2" class="w-4 h-4"></i>
+                                    </button>
+                                    <button onclick="deleteStudent(${student.id})" class="p-2 rounded-lg hover:bg-red-500/20 transition text-dark-muted hover:text-red-400">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            ${student.beltHistory && student.beltHistory.length > 1 ? `
+                                <div class="mt-4 pt-4 border-t border-dark-border">
+                                    <p class="text-xs text-dark-muted mb-2">Belt History</p>
+                                    <div class="flex flex-wrap gap-2">
+                                        ${student.beltHistory.map((h, idx) => `
+                                            <div class="flex items-center gap-2 text-sm">
+                                                <span class="timeline-dot belt-${h.belt}"></span>
+                                                <span class="text-dark-muted">${h.belt}</span>
+                                                ${h.date ? `<span class="text-dark-muted/60">${h.date}</span>` : ''}
+                                                ${idx < student.beltHistory.length - 1 ? '<span class="text-dark-muted">→</span>' : ''}
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }).join('');
+            }
+            
+            lucide.createIcons();
         }
         
-        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+        function filterByBelt(belt) {
+            const current = document.getElementById('beltFilter').value;
+            document.getElementById('beltFilter').value = current === belt ? '' : belt;
+            render();
+        }
+        
+        function openModal(student = null) {
+            document.getElementById('modal').classList.remove('hidden');
+            document.getElementById('modalTitle').textContent = student ? 'Edit Student' : 'Add Student';
+            document.getElementById('studentId').value = student?.id || '';
+            document.getElementById('studentName').value = student?.name || '';
+            document.getElementById('studentBelt').value = student?.belt || 'white';
+            document.getElementById('studentStripes').value = student?.stripes || '';
+            document.getElementById('studentDate').value = student?.date || '';
+            
+            const history = student?.beltHistory || [{ belt: student?.belt || 'white', date: student?.date || '' }];
+            renderBeltHistory(history);
+            lucide.createIcons();
+        }
+        
+        function closeModal() {
+            document.getElementById('modal').classList.add('hidden');
+        }
+        
+        function renderBeltHistory(history) {
+            document.getElementById('beltHistory').innerHTML = history.map((h, i) => `
+                <div class="flex gap-2 items-center">
+                    <select class="flex-1 px-3 py-2 rounded-lg text-sm" onchange="updateHistory(${i}, 'belt', this.value)">
+                        ${BELTS.map(b => `<option value="${b}" ${h.belt === b ? 'selected' : ''}>${b.charAt(0).toUpperCase() + b.slice(1)}</option>`).join('')}
+                    </select>
+                    <input type="date" value="${h.date || ''}" class="flex-1 px-3 py-2 rounded-lg text-sm" onchange="updateHistory(${i}, 'date', this.value)">
+                    ${history.length > 1 ? `<button type="button" onclick="removeHistory(${i})" class="p-2 text-red-400 hover:text-red-300"><i data-lucide="x" class="w-4 h-4"></i></button>` : ''}
+                </div>
+            `).join('');
+        }
+        
+        function addBeltHistory() {
+            const historyEl = document.getElementById('beltHistory');
+            const selects = historyEl.querySelectorAll('select');
+            const newHistory = Array.from(selects).map((s, i) => ({
+                belt: s.value,
+                date: historyEl.querySelectorAll('input[type="date"]')[i]?.value || ''
+            }));
+            newHistory.push({ belt: 'white', date: '' });
+            renderBeltHistory(newHistory);
+            lucide.createIcons();
+        }
+        
+        function removeHistory(index) {
+            const historyEl = document.getElementById('beltHistory');
+            const selects = historyEl.querySelectorAll('select');
+            const newHistory = Array.from(selects).map((s, i) => ({
+                belt: s.value,
+                date: historyEl.querySelectorAll('input[type="date"]')[i]?.value || ''
+            }));
+            newHistory.splice(index, 1);
+            renderBeltHistory(newHistory);
+            lucide.createIcons();
+        }
+        
+        function saveStudent(e) {
+            e.preventDefault();
+            
+            const historyEl = document.getElementById('beltHistory');
+            const selects = historyEl.querySelectorAll('select');
+            const beltHistory = Array.from(selects).map((s, i) => ({
+                belt: s.value,
+                date: historyEl.querySelectorAll('input[type="date"]')[i]?.value || ''
+            }));
+            
+            const student = {
+                id: parseInt(document.getElementById('studentId').value) || Date.now(),
+                name: document.getElementById('studentName').value.trim(),
+                belt: beltHistory[beltHistory.length - 1].belt,
+                stripes: document.getElementById('studentStripes').value,
+                date: document.getElementById('studentDate').value,
+                beltHistory: beltHistory,
+                updatedAt: new Date().toISOString()
+            };
+            
+            const existingIndex = students.findIndex(s => s.id === student.id);
+            if (existingIndex >= 0) {
+                students[existingIndex] = student;
+            } else {
+                student.createdAt = new Date().toISOString();
+                students.push(student);
+            }
+            
+            localStorage.setItem('bjj-students', JSON.stringify(students));
+            closeModal();
+            render();
+        }
+        
+        function editStudent(id) {
+            const student = students.find(s => s.id === id);
+            if (student) openModal(student);
+        }
+        
+        function deleteStudent(id) {
+            if (confirm('Are you sure you want to delete this student?')) {
+                students = students.filter(s => s.id !== id);
+                localStorage.setItem('bjj-students', JSON.stringify(students));
+                render();
+            }
+        }
+        
+        // Event listeners
+        document.getElementById('searchInput').addEventListener('input', render);
+        document.getElementById('beltFilter').addEventListener('change', render);
     </script>
 </body>
 </html>
